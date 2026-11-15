@@ -413,10 +413,46 @@
   transition: color var(--lopx-dur-fast, 0.2s) ease;
 }
 
+/* 47.4b 标题 hover 重做（2026-11-08）
+   ── 修的是什么 ──
+   主题 _extra/anzhiyu/custom.css:132 那条「标签式链接」hover 会给**所有**
+   #article-container 内的 a 套上 `background: var(--anzhiyu-main)` +
+   `box-shadow` + `border-radius: .25em`，并且把文字改成 `--anzhiyu-white`。
+   我们原来的覆盖只压了 color / border-bottom / padding / text-decoration，
+   漏了背景和阴影 —— 于是悬停时标题变成一块蓝色圆角砖，而 color 又被
+   本文件的 accent 蓝 !important 抢占，白字也变蓝，**蓝底蓝字，标题直接消失**。
+   正文里的标签式高亮是好看的，但海报墙 307 张卡密排时色块会互相打架，
+   所以这里整组压掉，换成「跟随封面一起浮起 + 下划线扫入」。
+
+   ── 下划线为什么用 text-decoration 而不是 ::after ──
+   第一版用 ::after + left:0/right:0 画线，结果是**横贯整张卡片的 174px 长线** ——
+   因为 a 是 display:-webkit-box 的块级盒子，宽度恒等于列宽，绝对定位
+   left+right 只能跟盒子走，跟文字宽度无关（探针实测线宽 174px，文字仅 44px）。
+   text-decoration 由行盒绘制，天然只覆盖文字本身，单行/双行都贴合；
+   代价是不能做 scaleX 扫入动画，所以改用「位移 + 变色 + 下划线渐显」的组合。
+   注意主题 custom.css:100 有 `a:hover { text-decoration: none !important }`，
+   必须用 (1,2,1) 的特异性压过它那条 (1,1,1)。 */
+#article-container .bangumi-title {
+  transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+#article-container .bangumi-item:hover .bangumi-title {
+  transform: translateY(-2px);
+}
+
 #article-container .bangumi-title a:hover {
   color: var(--lopx-accent) !important;
+  /* 拆成四个长属性：`text-decoration: underline !important` 这类简写会把
+     后面无 !important 的 thickness/color 重置回 auto（实测 computed 为 auto）。 */
+  text-decoration-line: underline !important;
+  text-decoration-color: currentColor !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px;
+  /* 压掉主题的标签式高亮（见 §47.4b 说明） */
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
   border-bottom: none !important;
-  text-decoration: none !important;
 }
 
 /* 47.5 元信息：只留评分，且评分浮到封面角上（2026-10-29）
@@ -493,6 +529,16 @@
 /* 封面 hover 抬 2px，徽章必须跟着抬，否则看起来是从封面上飘下来了 */
 #article-container .bangumi-item:hover .bangumi-info-item-score {
   transform: translateY(-2px);
+}
+
+/* 47.5b 「已看」的角标显示我的评分，均分收进 title（2026-11-08）
+   徽章默认 pointer-events: none，title 永远不触发；这里只对**带 title 的**
+   徽章放开，其余两组（想看/在看，只有全站均分、无 title）维持原样不受影响。
+   cursor: help 是唯一的可发现性线索 —— 值本身已能区分：已看是整数（10/9/8），
+   另两组是一位小数（8.1/7.7），格式差异自带信号，不必再加配色区分。 */
+#article-container .bangumi-info-items > .bangumi-info-item-score[title] {
+  pointer-events: auto;
+  cursor: help;
 }
 
 #article-container .bangumi-info-items > .bangumi-info-item-score::before {
