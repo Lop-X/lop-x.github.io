@@ -570,12 +570,24 @@ const anzhiyu = {
   },
 
   // 修改即刻中的时间显示
+  // 2026-12-18：一周内（本地日历日差 ≤ 7 天）沿用「N 天前 / N 小时前」；更早显示日期
   changeTimeInEssay: function () {
+    var ESSAY_REL_DAYS = 7;
+    var startOfDay = function (d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    };
     document.querySelector("#bber") &&
       document.querySelectorAll("#bber time").forEach(function (e) {
         var t = e,
           datetime = t.getAttribute("datetime");
-        (t.innerText = anzhiyu.diffDate(datetime, true)), (t.style.display = "inline");
+        var post = new Date(datetime);
+        var calendarDays = Math.round((startOfDay(new Date()) - startOfDay(post)) / 86400000);
+        if (calendarDays > ESSAY_REL_DAYS) {
+          t.innerText = post.toLocaleDateString().replace(/\//g, "-");
+        } else {
+          t.innerText = anzhiyu.diffDate(datetime, true);
+        }
+        t.style.display = "inline";
       });
   },
   // 修改相册集中的时间
